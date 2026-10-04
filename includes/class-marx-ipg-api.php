@@ -80,7 +80,6 @@ class WC_Marx_IPG_API {
             'validTimeLimit' => (int) $validTimeLimit,
             'returnUrl' => $returnUrl,
             'customerMail' => $customerMail,
-            'customerMobile' => $customerMobile,
             'orderSummary' => $orderSummary,
             'customerReference' => $customerReference,
             'paymentMethod' => $paymentMethod
