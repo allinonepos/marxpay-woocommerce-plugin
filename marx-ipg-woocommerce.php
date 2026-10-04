@@ -3,7 +3,7 @@
  * Plugin Name: Marx IPG Payment Gateway for WooCommerce
  * Plugin URI: https://marx.lk
  * Description: Integrates Marx Internet Payment Gateway (IPG) with WooCommerce
- * Version: 4.0.0
+ * Version: 4.0.1
  * Author: McSoftsis Web Design
  * Author URI: https://mcsoftsis.com
  * Text Domain: marx-ipg-woocommerce
