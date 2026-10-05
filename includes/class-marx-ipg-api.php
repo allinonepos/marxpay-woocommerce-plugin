@@ -85,6 +85,12 @@ class WC_Marx_IPG_API {
             'paymentMethod' => $paymentMethod
         );
 
+        // Send the normalized Sri Lankan number for any supported payment
+        // method, but omit the field when the billing phone is empty or invalid.
+        if (!empty($customerMobile)) {
+            $payload['customerMobile'] = $customerMobile;
+        }
+
         return $this->make_request($this->get_api_url(), 'POST', $payload);
     }
 

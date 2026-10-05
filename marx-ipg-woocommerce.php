@@ -3,7 +3,7 @@
  * Plugin Name: Marx IPG Payment Gateway for WooCommerce
  * Plugin URI: https://marx.lk
  * Description: Integrates Marx Internet Payment Gateway (IPG) with WooCommerce
- * Version: 4.0.1
+ * Version: 5.0.0
  * Author: McSoftsis Web Design
  * Author URI: https://mcsoftsis.com
  * Text Domain: marx-ipg-woocommerce
@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('MARX_IPG_VERSION', '1.0.0');
+define('MARX_IPG_VERSION', '5.0.0');
 define('MARX_IPG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('MARX_IPG_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -97,9 +97,27 @@ function marx_ipg_woocommerce_init_gateway() {
     // Include the gateway class
     require_once MARX_IPG_PLUGIN_DIR . 'includes/class-marx-ipg-gateway.php';
 
+    // Register the Blocks integration when the WooCommerce Blocks API is available.
+    if (class_exists('Automattic\\WooCommerce\\Blocks\\Payments\\Integrations\\AbstractPaymentMethodType')) {
+        require_once MARX_IPG_PLUGIN_DIR . 'includes/class-marx-ipg-blocks.php';
+        add_action('woocommerce_blocks_payment_method_type_registration', 'marx_ipg_register_blocks_payment_method');
+    }
+
     // Register scripts and styles
     add_action('wp_enqueue_scripts', 'marx_ipg_register_scripts');
     add_action('admin_enqueue_scripts', 'marx_ipg_register_admin_scripts');
+}
+
+/**
+ * Register Marx IPG with the WooCommerce Checkout block.
+ *
+ * @param Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry $payment_method_registry Payment method registry.
+ */
+function marx_ipg_register_blocks_payment_method($payment_method_registry) {
+    if (class_exists('Automattic\\WooCommerce\\Blocks\\Payments\\Integrations\\AbstractPaymentMethodType') &&
+        $payment_method_registry instanceof Automattic\WooCommerce\Blocks\Payments\PaymentMethodRegistry) {
+        $payment_method_registry->register(new WC_Marx_IPG_Blocks());
+    }
 }
 
 // Initialize the gateway on plugins loaded
@@ -113,6 +131,91 @@ register_activation_hook(__FILE__, 'marx_ipg_install');
 
 // Check for updates
 add_action('admin_init', 'marx_ipg_update');
+
+/**
+ * Register the protected Phase 1 QA page under WooCommerce.
+ */
+function marx_ipg_register_qa_page() {
+    if (!class_exists('WooCommerce') || !defined('MARX_IPG_ENABLE_INTERNAL_QA') || true !== MARX_IPG_ENABLE_INTERNAL_QA) {
+        return;
+    }
+
+    add_submenu_page(
+        'woocommerce',
+        __('Marx IPG QA', 'marx-ipg-woocommerce'),
+        __('Marx IPG QA', 'marx-ipg-woocommerce'),
+        'manage_woocommerce',
+        'marx-ipg-qa',
+        'marx_ipg_render_qa_page'
+    );
+}
+add_action('admin_menu', 'marx_ipg_register_qa_page');
+
+/**
+ * Render the protected Phase 1 QA page and process test runs.
+ */
+function marx_ipg_render_qa_page() {
+    if (!defined('MARX_IPG_ENABLE_INTERNAL_QA') || true !== MARX_IPG_ENABLE_INTERNAL_QA || !current_user_can('manage_woocommerce')) {
+        wp_die(esc_html__('You do not have permission to run Marx IPG QA tests.', 'marx-ipg-woocommerce'));
+    }
+
+    $report = null;
+    if (isset($_POST['marx_ipg_run_phase1'])) {
+        check_admin_referer('marx_ipg_run_phase1', 'marx_ipg_phase1_nonce');
+
+        require_once MARX_IPG_PLUGIN_DIR . 'includes/class-marx-ipg-phase1-qa.php';
+        $report = (new WC_Marx_IPG_Phase1_QA())->run();
+    }
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html__('Marx IPG QA', 'marx-ipg-woocommerce'); ?></h1>
+        <p><?php echo esc_html__('Run the dependency-free Phase 1 tests for phone normalization and API payload construction.', 'marx-ipg-woocommerce'); ?></p>
+        <p><strong><?php echo esc_html__('Safe test:', 'marx-ipg-woocommerce'); ?></strong> <?php echo esc_html__('This does not create WooCommerce orders or contact the Marx API.', 'marx-ipg-woocommerce'); ?></p>
+
+        <form method="post">
+            <?php wp_nonce_field('marx_ipg_run_phase1', 'marx_ipg_phase1_nonce'); ?>
+            <?php submit_button(__('Run Phase 1 Tests', 'marx-ipg-woocommerce'), 'primary', 'marx_ipg_run_phase1', false); ?>
+        </form>
+
+        <?php if (is_array($report)) : ?>
+            <hr />
+            <h2><?php echo esc_html__('Latest Result', 'marx-ipg-woocommerce'); ?></h2>
+            <p>
+                <strong><?php echo esc_html(sprintf(__('%d passed', 'marx-ipg-woocommerce'), (int) $report['passed'])); ?></strong>
+                &nbsp;•&nbsp;
+                <strong><?php echo esc_html(sprintf(__('%d failed', 'marx-ipg-woocommerce'), (int) $report['failed'])); ?></strong>
+                &nbsp;•&nbsp;
+                <?php echo esc_html(sprintf(__('%d total', 'marx-ipg-woocommerce'), (int) $report['total'])); ?>
+                &nbsp;•&nbsp;
+                <?php echo esc_html(sprintf(__('%s ms', 'marx-ipg-woocommerce'), (string) $report['duration_ms'])); ?>
+                &nbsp;•&nbsp;
+                <?php echo esc_html($report['started_at']); ?>
+            </p>
+
+            <table class="widefat striped" style="max-width:1100px">
+                <thead>
+                    <tr>
+                        <th><?php echo esc_html__('Result', 'marx-ipg-woocommerce'); ?></th>
+                        <th><?php echo esc_html__('Test', 'marx-ipg-woocommerce'); ?></th>
+                        <th><?php echo esc_html__('Expected', 'marx-ipg-woocommerce'); ?></th>
+                        <th><?php echo esc_html__('Actual', 'marx-ipg-woocommerce'); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($report['tests'] as $test) : ?>
+                        <tr>
+                            <td><strong style="color:<?php echo $test['passed'] ? '#008000' : '#b32d2e'; ?>"><?php echo esc_html($test['passed'] ? __('PASS', 'marx-ipg-woocommerce') : __('FAIL', 'marx-ipg-woocommerce')); ?></strong></td>
+                            <td><?php echo esc_html($test['name']); ?></td>
+                            <td><code><?php echo esc_html(is_scalar($test['expected']) ? (string) $test['expected'] : wp_json_encode($test['expected'])); ?></code></td>
+                            <td><code><?php echo esc_html(is_scalar($test['actual']) ? (string) $test['actual'] : wp_json_encode($test['actual'])); ?></code></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </div>
+    <?php
+}
 
 /**
  * Display admin notice if WooCommerce is not active

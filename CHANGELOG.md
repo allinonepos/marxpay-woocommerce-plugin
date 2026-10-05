@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.0 - 2026-10-05
+
+- Add WooCommerce Checkout Blocks support while preserving the classic checkout integration.
+- Expose the existing card, AMEX, and Pay by Bank options in the Checkout Blocks payment component.
+- Normalize supported Sri Lankan mobile formats to `+94xxxxxxxxx` before creating a Marx order.
+- Send the normalized `customerMobile` value for card and bank-account payment methods when valid.
+- Omit `customerMobile` for empty or unsupported phone values
+
 ## 4.0.1 - 2026-10-04
 
 - Removed `customerMobile` from the Marx IPG order-creation payload.

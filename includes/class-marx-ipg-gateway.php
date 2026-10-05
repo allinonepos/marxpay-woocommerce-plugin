@@ -293,6 +293,12 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
             $this->log_message('Currency is ' . $currency . '. Using payment method: ' . $paymentMethod);
         }
 
+        // The original WooCommerce billing phone remains unchanged on the order.
+        // The normalized value is passed to the API for every payment method.
+        if ($paymentMethod === 'PAY_BY_BANK_ACCOUNT' && $customerMobile === '') {
+            $this->log_message('No valid Sri Lankan mobile number supplied for bank account payment; omitting customerMobile.');
+        }
+
         // Create order in Marx IPG
         $response = $this->create_ipg_order(
             $merchantRID,
@@ -583,30 +589,50 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
     }
 
     /**
-     * Format phone number to match expected format +94xxxxxxxxx
+     * Normalize supported Sri Lankan mobile formats to +94xxxxxxxxx.
+     *
+     * Supported input formats:
+     * - 0771234567
+     * - +94771234567
+     * - 0094771234567
+     * - 94771234567
+     * - 771234567
+     *
+     * Unsupported values return an empty string and are omitted from the
+     * Marx payload. This prevents foreign or malformed numbers from being
+     * silently relabeled as Sri Lankan numbers.
      */
     private function format_phone_number($phone) {
         if (empty($phone)) {
             return '';
         }
 
-        // Remove any non-digit characters
-        $phone = preg_replace('/[^0-9]/', '', $phone);
-
-        // If it starts with 0, remove the 0 and add +94 (Sri Lanka)
-        if (substr($phone, 0, 1) === '0') {
-            $phone = '+94' . substr($phone, 1);
-        }
-        // If it doesn't have a country code already, add +94
-        elseif (substr($phone, 0, 2) !== '94') {
-            $phone = '+94' . $phone;
-        }
-        // Make sure it has the plus sign
-        elseif (substr($phone, 0, 1) !== '+') {
-            $phone = '+' . $phone;
+        // Remove common formatting characters while preserving a possible
+        // leading plus so the supported international forms can be checked.
+        $phone = preg_replace('/[\s().-]+/', '', trim((string) $phone));
+        if ($phone === '' || substr_count($phone, '+') > 1 || (preg_match('/\+/', $phone) && strpos($phone, '+') !== 0)) {
+            return '';
         }
 
-        return $phone;
+        $digits = ltrim($phone, '+');
+        if (!preg_match('/^\d+$/', $digits)) {
+            return '';
+        }
+
+        // Convert international dialing prefix 00 to the country-code form.
+        if (strpos($digits, '00') === 0) {
+            $digits = substr($digits, 2);
+        }
+
+        if (preg_match('/^0(7\d{8})$/', $digits, $matches)) {
+            $subscriber = $matches[1];
+        } elseif (preg_match('/^(?:94)?(7\d{8})$/', $digits, $matches)) {
+            $subscriber = $matches[1];
+        } else {
+            return '';
+        }
+
+        return '+94' . $subscriber;
     }
 
     /**
