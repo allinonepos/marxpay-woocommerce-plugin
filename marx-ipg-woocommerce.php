@@ -3,7 +3,7 @@
  * Plugin Name: Marx IPG Payment Gateway for WooCommerce
  * Plugin URI: https://marx.lk
  * Description: Integrates Marx Internet Payment Gateway (IPG) with WooCommerce
- * Version: 5.0.0
+ * Version: 5.1.0
  * Author: McSoftsis Web Design
  * Author URI: https://mcsoftsis.com
  * Text Domain: marx-ipg-woocommerce
@@ -20,9 +20,41 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('MARX_IPG_VERSION', '5.0.0');
+define('MARX_IPG_VERSION', '5.1.0');
 define('MARX_IPG_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('MARX_IPG_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+/**
+ * Declare compatibility with WooCommerce High-Performance Order Storage.
+ */
+function marx_ipg_declare_hpos_compatibility() {
+    if (class_exists('\Automattic\WooCommerce\Utilities\FeaturesUtil')) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+            'custom_order_tables',
+            __FILE__,
+            true
+        );
+    }
+}
+add_action('before_woocommerce_init', 'marx_ipg_declare_hpos_compatibility');
+
+/**
+ * Check whether Marx IPG debug logging is enabled.
+ *
+ * This helper is available before the gateway object is initialized so the
+ * early callback URL fixer follows the same logging setting.
+ *
+ * @return bool
+ */
+function marx_ipg_debug_enabled() {
+    if (!function_exists('get_option')) {
+        return false;
+    }
+
+    $settings = get_option('woocommerce_marx_ipg_settings', array());
+
+    return is_array($settings) && isset($settings['debug']) && 'yes' === $settings['debug'];
+}
 
 /**
  * Fix malformed callback URL from Marx IPG
@@ -46,8 +78,11 @@ function marx_ipg_fix_malformed_callback_url() {
     // Pattern: ?wc-api=WC_Marx_IPG_Gateway?trId=...&merchantRID=...
     if (strpos($request_uri, '?wc-api=WC_Marx_IPG_Gateway?') !== false ||
         strpos($request_uri, '?wc-api=wc_marx_ipg_gateway?') !== false) {
+        $debug_enabled = marx_ipg_debug_enabled();
 
-        error_log('Marx IPG: Detected malformed callback URL: ' . $request_uri);
+        if ($debug_enabled) {
+            error_log('Marx IPG: Detected malformed callback URL: ' . $request_uri);
+        }
 
         // Extract the parameters
         $trId = null;
@@ -62,7 +97,9 @@ function marx_ipg_fix_malformed_callback_url() {
         }
 
         if ($trId && $merchantRID) {
-            error_log('Marx IPG: Extracted trId=' . $trId . ', merchantRID=' . $merchantRID);
+            if ($debug_enabled) {
+                error_log('Marx IPG: Extracted trId=' . $trId . ', merchantRID=' . $merchantRID);
+            }
 
             // Set the $_GET parameters so WordPress can process them
             $_GET['wc-api'] = 'WC_Marx_IPG_Gateway';
@@ -72,8 +109,10 @@ function marx_ipg_fix_malformed_callback_url() {
             // Also update the query string
             $_SERVER['QUERY_STRING'] = 'wc-api=WC_Marx_IPG_Gateway&trId=' . urlencode($trId) . '&merchantRID=' . urlencode($merchantRID);
 
-            error_log('Marx IPG: Fixed $_GET and QUERY_STRING');
-            error_log('Marx IPG: New $_GET: ' . print_r($_GET, true));
+            if ($debug_enabled) {
+                error_log('Marx IPG: Fixed $_GET and QUERY_STRING');
+                error_log('Marx IPG: New $_GET: ' . print_r($_GET, true));
+            }
         }
     }
 }

@@ -11,6 +11,7 @@
     var title = htmlEntities && htmlEntities.decodeEntities
         ? htmlEntities.decodeEntities(paymentSettings.title || 'Marx IPG')
         : (paymentSettings.title || 'Marx IPG');
+    var logo = paymentSettings.logo || '';
 
     function PaymentContent(props) {
         var state = useState(paymentSettings.defaultPaymentMethod || 'OTHER');
@@ -82,7 +83,18 @@
 
     blocksRegistry.registerPaymentMethod({
         name: 'marx_ipg',
-        label: createElement('span', null, title),
+        label: createElement(
+            'span',
+            { className: 'marx-ipg-block-label' },
+            createElement('span', null, title),
+            logo
+                ? createElement('img', {
+                    src: logo,
+                    alt: 'Marx',
+                    className: 'marx-ipg-block-logo'
+                })
+                : null
+        ),
         content: createElement(PaymentContent),
         edit: createElement(PaymentContent),
         canMakePayment: function () {

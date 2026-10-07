@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.0 - 2026-10-07
+
+- Corrected the Marx logo asset reference and checkout presentation for classic and Blocks checkout.
+- Removed the unsupported refund capability declaration.
+- Limited Marx gateway diagnostics and callback logging to the enabled Debug Log setting.
+- Added explicit compatibility declaration for WooCommerce High-Performance Order Storage (HPOS).
+
 ## 5.0.0 - 2026-10-05
 
 - Add WooCommerce Checkout Blocks support while preserving the classic checkout integration.

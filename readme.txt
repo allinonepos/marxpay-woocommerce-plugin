@@ -4,7 +4,7 @@ Tags: woocommerce, payment gateway, marx, ipg, credit card, payment
 Requires at least: 5.0
 Tested up to: 6.2
 Requires PHP: 7.2
-Stable tag: 5.0.0
+Stable tag: 5.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,12 @@ The gateway supports VISA, MasterCard, UnionPay, AMEX, Discover, and Diners Club
 3. Payment confirmation page
 
 == Changelog ==
+
+= 5.1.0 =
+* Corrected the Marx logo asset reference and checkout presentation for classic and Blocks checkout.
+* Removed the unsupported refund capability declaration.
+* Limited Marx gateway diagnostics and callback logging to the enabled Debug Log setting.
+* Added compatibility declaration for WooCommerce High-Performance Order Storage (HPOS).
 
 = 5.0.0 =
 * Added WooCommerce Checkout Blocks support while preserving the classic checkout integration.

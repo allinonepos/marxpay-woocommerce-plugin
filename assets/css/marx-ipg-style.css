@@ -38,6 +38,33 @@
     display: inline-block;
 }
 
+/* Keep the Blocks gateway branding compact beside the payment title. */
+.marx-ipg-block-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.marx-ipg-block-logo {
+    width: auto;
+    height: auto;
+    max-height: 28px;
+    max-width: 32px;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+/* Keep the portrait Marx gateway icon compact beside the payment title. */
+.woocommerce-checkout #payment ul.payment_methods li.payment_method_marx_ipg > label > img {
+    width: auto;
+    height: auto;
+    max-height: 28px;
+    max-width: 32px;
+    object-fit: contain;
+    vertical-align: middle;
+    margin-left: 6px;
+}
+
 .marx-ipg-bank-text {
     display: inline-block;
     padding: 8px 16px;

@@ -54,7 +54,7 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
      *
      * @var bool
      */
-    protected $debug;
+    protected $debug = false;
 
     /**
      * Minimum amount for USD transactions
@@ -93,8 +93,7 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
         $this->method_title       = __('Marx IPG', 'marx-ipg-woocommerce');
         $this->method_description = __('Allows payments through Marx Internet Payment Gateway (IPG).', 'marx-ipg-woocommerce');
         $this->supports           = array(
-            'products',
-            'refunds'
+            'products'
         );
 
         // Load the settings
@@ -355,8 +354,8 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
      * Check for Marx IPG Response
      */
     public function check_ipg_response() {
-        error_log('Marx IPG: check_ipg_response() called - START');
-        error_log('Marx IPG: GET params: ' . print_r($_GET, true));
+        $this->debug_error_log('Marx IPG: check_ipg_response() called - START');
+        $this->debug_error_log('Marx IPG: GET params: ' . print_r($_GET, true));
 
         try {
             // Clean output buffer first
@@ -366,7 +365,7 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
 
             // Ensure settings are loaded
             if (!isset($this->merchant_api_key) || !isset($this->testmode)) {
-                error_log('Marx IPG: Settings not loaded, initializing...');
+                $this->debug_error_log('Marx IPG: Settings not loaded, initializing...');
                 $this->init_form_fields();
                 $this->init_settings();
                 $this->testmode = 'yes' === $this->get_option('testmode', 'yes');
@@ -375,7 +374,7 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
                 $this->valid_time_limit = $this->get_option('valid_time_limit', 2);
             }
 
-            error_log('Marx IPG: Settings loaded. Debug=' . ($this->debug ? 'yes' : 'no') . ', Testmode=' . ($this->testmode ? 'yes' : 'no'));
+            $this->debug_error_log('Marx IPG: Settings loaded. Debug=' . ($this->debug ? 'yes' : 'no') . ', Testmode=' . ($this->testmode ? 'yes' : 'no'));
 
             $this->log_message('=== IPG Response Callback Started ===');
             $this->log_message('Full URL: ' . (isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : 'N/A'));
@@ -684,14 +683,28 @@ class WC_Marx_IPG_Gateway extends WC_Payment_Gateway {
      * Log message if debug is enabled
      */
     private function log_message($message, $level = 'info') {
-        if ($this->debug) {
-            if (!isset($this->log) || !is_object($this->log)) {
-                $this->log = new WC_Logger();
-            }
-            $this->log->add($this->id, $message);
+        if (!$this->debug) {
+            return;
         }
-        // Also log to PHP error log for debugging
+
+        if (!isset($this->log) || !is_object($this->log)) {
+            $this->log = new WC_Logger();
+        }
+        $this->log->add($this->id, $message);
+
+        // Mirror the debug entry to the PHP error log only when debug is enabled.
         error_log('Marx IPG [' . $level . ']: ' . $message);
+    }
+
+    /**
+     * Write a diagnostic to the PHP error log only when debug is enabled.
+     *
+     * @param string $message Message to log.
+     */
+    private function debug_error_log($message) {
+        if ($this->debug) {
+            error_log($message);
+        }
     }
 
     /**

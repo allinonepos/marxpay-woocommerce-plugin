@@ -66,6 +66,7 @@ class WC_Marx_IPG_Blocks extends AbstractPaymentMethodType {
 
         return array(
             'title' => isset($this->settings['title']) ? $this->settings['title'] : __('Credit/Debit Card (Marx IPG)', 'marx-ipg-woocommerce'),
+            'logo' => MARX_IPG_PLUGIN_URL . 'assets/images/marx-logo.png',
             'description' => isset($this->settings['description']) ? $this->settings['description'] : '',
             'supports' => $this->get_supported_features(),
             'showPaymentMethodSelection' => !isset($this->settings['show_payment_method_selection']) || 'yes' === $this->settings['show_payment_method_selection'],
